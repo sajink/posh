@@ -11,6 +11,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward> <!-- also runs on a server that only has a newer .NET -->
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>posh-training-4c1e7a52</UserSecretsId>

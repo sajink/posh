@@ -4,10 +4,6 @@
     <ProjectReference Include="..\Posh.Core\Posh.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Inda.Rp" Version="2.1.0" />
-  </ItemGroup>
-
   <!-- The audit files hold names and mobile numbers: keep them out of builds and publish output. -->
   <PropertyGroup>
     <DefaultItemExcludes>$(DefaultItemExcludes);_audit\**</DefaultItemExcludes>

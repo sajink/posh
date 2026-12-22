@@ -11,6 +11,7 @@
   let answers = [];
   let result = null;
   let view = 'gate';
+  const gate = { phone: '', sent: false, code: '', resendAt: 0, tick: 0 }; // sign-in: the number, then its code
   const at = { slide: 0, line: 0, playing: false };  // the player: slide, subtitle line
   let timer;
 
@@ -29,7 +30,7 @@
   async function run(fn) {
     try { await fn(); return true; }
     catch (e) {
-      if (e instanceof Api.AuthError) { me = null; show('gate'); }
+      if (e instanceof Api.AuthError) { me = null; gate.sent = false; show('gate'); }
       toast(t(TEXT.en[e.message] ? e.message : 'server'));
       return false;
     }
@@ -60,11 +61,19 @@
 
   const views = {
     gate() {
-      main.innerHTML = `<div class="gate"><div>
-          <h1>${t('gateTitle')}</h1><p>${t('gateText')}</p>${langPicker()}
-          <a class="btn btn-primary" href="${Api.signInUrl}">${t('signIn')}</a>
-          <p class="muted">${t('gateNote')}</p>
+      main.innerHTML = `<div class="gate ${gate.sent ? 'sent' : ''}"><div>
+          <h1>${t('gateTitle')}</h1><p class="intro">${t('gateText')}</p>${langPicker()}
+          <form id="otp" class="otp" novalidate>${gate.sent
+            ? `<p>${t('codeSent', { phone: `<bdi>+91 ${esc(gate.phone)}</bdi>` })}</p>
+               <label class="field"><span>${t('codeLabel')}</span><input type="text" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(gate.code)}" aria-describedby="otp-err"></label>`
+            : `<label class="field"><span>${t('mobileLabel')}</span><input type="text" name="phone" inputmode="tel" autocomplete="tel-national" maxlength="16" value="${esc(gate.phone)}" aria-describedby="otp-err gate-note"></label>`}
+            <p class="err" id="otp-err" role="alert" hidden></p>
+            <div class="actions"><button class="btn btn-primary" name="go" value="ok">${t(gate.sent ? 'verify' : 'sendCode')}</button>
+              ${gate.sent ? `<button class="btn-text" type="button" id="resend"></button><button class="btn-text" type="button" id="change-number">${t('changeNumber')}</button>` : ''}</div>
+            ${gate.sent ? '' : `<p class="muted" id="gate-note">${t('gateNote')}</p>`}
+          </form>
         </div><div class="gate-art">${Art(0)}</div></div>`;
+      paintResend();
     },
 
     home() {
@@ -136,6 +145,54 @@
     },
   };
   let people = [];
+
+  // ---------------------------------------------------------------- sign-in
+  function paintResend() {
+    clearTimeout(gate.tick);
+    const b = $('#resend');
+    if (!b) return;
+    const left = Math.ceil((gate.resendAt - Date.now()) / 1000);
+    b.disabled = left > 0;
+    b.textContent = left > 0 ? t('resendIn', { n: left }) : t('resend');
+    if (left > 0) gate.tick = setTimeout(paintResend, 1000);
+  }
+
+  function otpError(key) {
+    const el = $('#otp-err');
+    if (!el) return;
+    el.textContent = t(TEXT.en[key] ? key : 'server');
+    el.hidden = false;
+    const input = $('#otp input');
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+
+  /** One sign-in request at a time; what went wrong shows under the field. */
+  async function otpStep(fn) {
+    if (gate.busy) return;
+    gate.busy = true;
+    $('#otp button').disabled = true;
+    try { await fn(); }
+    catch (e) { otpError(e.message); }
+    gate.busy = false;
+    if (view === 'gate') $('#otp button').disabled = false;
+  }
+
+  const sendCode = () => otpStep(async () => {
+    let resendIn = 30;
+    try { ({ resendIn } = await Api.sendCode(gate.phone)); }
+    // After a reload the code from a moment ago still works, so ask for it instead of making them wait.
+    catch (e) { if (e.message !== 'tooSoon' || gate.sent) throw e; }
+    Object.assign(gate, { sent: true, code: '', resendAt: Date.now() + resendIn * 1000 });
+    show('gate', { focus: false });
+    $('#otp input').focus();
+  });
+
+  const verify = () => otpStep(async () => {
+    await Api.signIn(gate.phone, gate.code);
+    Object.assign(gate, { phone: '', sent: false, code: '', resendAt: 0 });
+    await enter();
+  });
 
   // ---------------------------------------------------------------- the player
   function paintLine() {
@@ -219,6 +276,11 @@
   $('#lang').addEventListener('change', e => setLang(e.target.value));
   $('#brand').addEventListener('click', e => { if (me) { e.preventDefault(); goHome(); } });
   $('#records').addEventListener('click', () => run(async () => { people = await Api.people(); show('records'); }));
+  $('#sign-out').addEventListener('click', () => run(async () => {
+    await Api.signOut();
+    me = null; quiz = []; answers = []; result = null; people = []; // nothing of theirs stays for the next person
+    show('gate');
+  }));
   const goHome = () => run(async () => { me = await Api.me(); show('home'); });
 
   main.addEventListener('change', async e => {
@@ -232,10 +294,16 @@
     }
   });
 
+  main.addEventListener('input', e => {
+    if (e.target.closest('#otp')) gate[e.target.name] = e.target.value; // kept when the language changes
+  });
+
   main.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'next') next();
+    if (b.id === 'resend') sendCode();
+    else if (b.id === 'change-number') { gate.sent = false; show('gate', { focus: false }); $('#otp input').focus(); }
+    else if (b.id === 'next') next();
     else if (b.id === 'back') back();
     else if (b.id === 'play') { at.playing = !at.playing; paintLine(); }
     else if (b.dataset.slide) goSlide(+b.dataset.slide);
@@ -246,7 +314,9 @@
 
   main.addEventListener('submit', e => {
     e.preventDefault();
-    if (e.target.id === 'home') {
+    if (e.target.id === 'otp') {
+      if (gate.sent) { gate.code = gate.code.replace(/\D/g, ''); verify(); } else sendCode();
+    } else if (e.target.id === 'home') {
       const go = e.submitter?.value;
       const input = e.target.elements.name;
       const name = input ? input.value.trim() : me.name;
@@ -277,17 +347,23 @@
     else if (e.key === 'ArrowLeft') back();
   });
 
+  /** Loads the signed-in person and opens their start page. */
+  async function enter() {
+    me = await Api.me();
+    // A returning person keeps their language; a first-time one keeps what they picked before signing in.
+    if (me.name && !saved && LANGS[me.language]) lang = me.language;
+    slides = await Api.slides(lang);
+    show('home', { focus: false });
+  }
+
   (async () => {
     chrome();
     main.innerHTML = `<p>${t('loading')}</p>`;
-    try { me = await Api.me(); }
+    try { await enter(); }
     catch (e) {
+      me = null;
       show('gate', { focus: false });
       if (!(e instanceof Api.AuthError)) toast(t(TEXT.en[e.message] ? e.message : 'server'));
-      return;
     }
-    // A returning person keeps their language; a first-time one keeps what they picked before signing in.
-    if (me.name && !saved && LANGS[me.language]) lang = me.language;
-    if (await run(async () => { slides = await Api.slides(lang); })) show('home', { focus: false });
   })();
 })();

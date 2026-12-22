@@ -4,16 +4,17 @@ Training website on preventing sexual harassment at work (POSH Act, 2013): 12 sl
 10-question quiz. 8 out of 10 (80%) passes. English, Hindi, Malayalam, Kannada and Bengali; people can switch at any time.
 There is no audio.
 
-People sign in with their mobile number, so there is a record of who took the training.
+People enter their mobile number and a code sent to it by SMS, so there is a record of who took the training. There are no
+accounts or passwords.
 
 ## Layout
 
 | Path                    | What                                                                     |
 |-------------------------|--------------------------------------------------------------------------|
 | `src/Posh.Web/Content`  | **The course**: slides, subtitles and questions as files                  |
-| `src/Posh.Web`          | ASP.NET Core (.NET 10) API + plain JS front end in `wwwroot`, sign-in via Inda.Rp |
-| `src/Posh.Core`         | Course loading, marking, training record, audit files                    |
-| `tests/Posh.Tests`      | Marking, report, audit file and course file tests                        |
+| `src/Posh.Web`          | ASP.NET Core (.NET 10) API + plain JS front end in `wwwroot`, sign-in by SMS code |
+| `src/Posh.Core`         | Course loading, marking, SMS codes, training record, audit files         |
+| `tests/Posh.Tests`      | Marking, SMS code, report, audit file and course file tests              |
 
 There is no database. Who signed in, slides finished and quiz results are kept as one JSON file per person:
 [DATA_MODEL.md](DATA_MODEL.md).
@@ -42,8 +43,8 @@ You need the .NET 10 SDK, nothing else.
 dotnet run --project src/Posh.Web --launch-profile http
 ```
 
-Open http://localhost:5070. With no inda credentials, Development shows a stand-in sign-in page that asks for a mobile
-number. In Development, 98450 12345 can see the training record.
+Open http://localhost:5070. With no SMS provider set up, Development writes the code to the console instead of sending it.
+In Development, 98450 12345 can see the training record.
 
 ## Settings
 
@@ -52,8 +53,47 @@ number. In Development, 98450 12345 can see the training record.
 | `Posh__AuditFolder`                    | Where the audit files go. In production use a full path outside the app folder, on a disk that is backed up |
 | `Posh__Admins`                         | Mobile numbers, comma separated, that can open the training record and download it as CSV |
 | `Posh__CommitteeContact`               | Internal Committee contact shown on the start page and slides 8 and 9 |
-| `Inda__ClientId`, `Inda__ClientSecret` | The inda.id OIDC app. Outside Development the app won't start without a client id |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED`  | `true` behind Azure App Service, so sign-in callbacks use https   |
+| `Posh__SessionHours`                   | How long a sign-in lasts at most (default 8). It also ends when the browser closes |
+| `Sms__...`                             | Your SMS provider, below. Outside Development the app won't start without it |
+| `Otp__...`                             | Limits on codes, below                                           |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED`  | `true` behind Azure App Service, so limits see each visitor's address |
 
-In the inda console, register the reply URL `https://{host}/inda/callback` and the sign-out return URL
-`https://{host}/inda/signed-out`.
+## SMS provider
+
+Codes go out through any provider with an HTTP API. In India the sender ID and the message text must first be registered
+under TRAI's DLT rules; your provider can guide you through that.
+
+| Setting               | Value                                                                               |
+|-----------------------|-------------------------------------------------------------------------------------|
+| `Sms__Url`            | The provider's https address                                                        |
+| `Sms__Method`         | Default `POST`                                                                      |
+| `Sms__Body`           | The request body                                                                    |
+| `Sms__ContentType`    | Default `application/json`                                                          |
+| `Sms__Headers__{name}` | One setting per header, such as the API key. Keep it in app settings or user-secrets, never in the repository |
+| `Sms__SuccessText`    | Text that must be in the reply, for providers that answer 200 even when they refuse a message |
+
+`{phone}` (10 digits) and `{code}` are filled in wherever they appear in the address and body. Add the country code yourself.
+For example, for Twilio, whose API takes a form and HTTP Basic sign-in:
+
+```
+Sms__Url          = https://api.twilio.com/2010-04-01/Accounts/{your account SID}/Messages.json
+Sms__ContentType  = application/x-www-form-urlencoded
+Sms__Body         = To=%2B91{phone}&From=%2B{your number}&Body={code}+is+your+POSH+training+code
+Sms__Headers__Authorization = Basic {base64 of key:secret}
+```
+
+Send yourself a code after setting this up. A refusal is logged with the provider's reply, without the code.
+
+## Limits on codes
+
+| Setting                  | Default    | Limits                                                     |
+|--------------------------|------------|------------------------------------------------------------|
+| `Otp__ValidFor`          | `00:05:00` | How long a code works                                      |
+| `Otp__ResendAfter`       | `00:00:30` | Wait before another code to the same number                |
+| `Otp__Tries`             | 5          | Wrong tries before a code stops working                    |
+| `Otp__PerPhonePerHour`   | 5          | Codes to one number                                        |
+| `Otp__PerAddressPerHour` | 60         | Codes asked for from one network address. Raise it if a large office trains at once |
+| `Otp__PerDay`            | 1000       | Codes in total over 24 hours, which caps the SMS bill      |
+
+Codes and counts are kept in memory, so a restart clears them. The page text mentions 5 minutes and 30 seconds: change
+`i18n.js` too if you change those.

@@ -12,14 +12,20 @@ const Api = (() => {
       });
     } catch { throw new Error('offline'); }
     if (r.status === 401) throw new AuthError('session');
-    if (!r.ok) throw new Error('server');
+    if (!r.ok) {
+      let code;
+      try { code = (await r.json()).code; } catch { }
+      throw new Error(code || 'server'); // the code is a key in i18n.js
+    }
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   }
 
   return {
     AuthError,
-    signInUrl: '/inda/login?reply_url=%2F',
+    sendCode: phone => call('POST', '/api/otp', { phone }),
+    signIn: (phone, code) => call('POST', '/api/session', { phone, code }),
+    signOut: () => call('DELETE', '/api/session'),
     csvUrl: '/api/admin/people.csv',
     me: () => call('GET', '/api/me'),
     saveProfile: (name, language) => call('PUT', '/api/me', { name, language }),

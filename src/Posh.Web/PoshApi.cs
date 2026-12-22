@@ -17,16 +17,6 @@ public static class PoshApi
     /// <summary>Key is only sent once the person has passed; Review lists the slides to read again.</summary>
     public sealed record ResultDto(int Score, int Total, bool Passed, IReadOnlyList<bool> Correct, IReadOnlyList<int> Review, IReadOnlyList<int>? Key, DateTimeOffset TakenAt);
 
-    /// <summary>The 10-digit phone inda.id puts in Identity.Name.</summary>
-    public static string? PhoneOf(ClaimsPrincipal user) =>
-        user.Identity?.IsAuthenticated == true ? Phone.Normalize(user.Identity.Name) : null;
-
-    public static string? ClaimName(ClaimsPrincipal user)
-    {
-        var name = $"{user.FindFirstValue(ClaimTypes.GivenName)} {user.FindFirstValue(ClaimTypes.Surname)}".Trim();
-        return name.Length > 0 && Phone.Normalize(name) is null ? name : null;
-    }
-
     /// <summary>Posh:Admins is a comma-separated list of mobile numbers.</summary>
     private static bool IsAdmin(IConfiguration config, string phone) =>
         (config["Posh:Admins"] ?? "").Split(',', StringSplitOptions.TrimEntries).Any(a => Phone.Normalize(a) == phone);
@@ -35,14 +25,14 @@ public static class PoshApi
     {
         var api = app.MapGroup("/api").AddEndpointFilter(async (ctx, next) =>
         {
-            if (PhoneOf(ctx.HttpContext.User) is null) return Results.Unauthorized();
+            if (SignIn.PhoneOf(ctx.HttpContext.User) is null) return Results.Unauthorized();
             ctx.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(ctx);
         });
 
         api.MapGet("/me", async (ClaimsPrincipal user, AuditStore store, Training training, IConfiguration config, CancellationToken ct) =>
         {
-            var phone = PhoneOf(user)!;
+            var phone = SignIn.PhoneOf(user)!;
             var p = await store.GetAsync(phone, ct);
             var contact = config["Posh:CommitteeContact"];
             return new MeDto(phone, p.Name, p.Language, p.SlidesDone, training.SlideCount, IsAdmin(config, phone),
@@ -54,14 +44,14 @@ public static class PoshApi
             var name = dto.Name?.Trim() ?? "";
             if (name.Length is 0 or > 80) return Problem("Enter your full name (up to 80 characters).");
             if (training.Get(dto.Language) is null) return Problem("Pick one of the listed languages.");
-            await store.UpdateAsync(PhoneOf(user)!, p => p with { Name = name, Language = dto.Language }, ct);
+            await store.UpdateAsync(SignIn.PhoneOf(user)!, p => p with { Name = name, Language = dto.Language }, ct);
             return Results.NoContent();
         });
 
         // Slides are finished one at a time and in order.
         api.MapPut("/me/progress", async (ProgressDto dto, ClaimsPrincipal user, AuditStore store, Training training, TimeProvider time, CancellationToken ct) =>
         {
-            var phone = PhoneOf(user)!;
+            var phone = SignIn.PhoneOf(user)!;
             var p = await store.GetAsync(phone, ct);
             if (dto.SlidesDone <= p.SlidesDone) return Results.NoContent();
             if (dto.SlidesDone != p.SlidesDone + 1 || dto.SlidesDone > training.SlideCount) return Problem("Finish the slides in order.");
@@ -79,13 +69,13 @@ public static class PoshApi
         api.MapGet("/quiz/{lang}", async (string lang, ClaimsPrincipal user, AuditStore store, Training training, CancellationToken ct) =>
         {
             if (training.Get(lang) is not { } c) return Results.NotFound();
-            var p = await store.GetAsync(PhoneOf(user)!, ct);
+            var p = await store.GetAsync(SignIn.PhoneOf(user)!, ct);
             return p.SlidesDone < training.SlideCount ? Locked() : Results.Ok(c.Quiz);
         });
 
         api.MapPost("/attempts", async (AnswersDto dto, ClaimsPrincipal user, AuditStore store, Training training, TimeProvider time, CancellationToken ct) =>
         {
-            var phone = PhoneOf(user)!;
+            var phone = SignIn.PhoneOf(user)!;
             var p = await store.GetAsync(phone, ct);
             if (p.SlidesDone < training.SlideCount) return Locked();
             if (p.Name.Length == 0) return Problem("Enter your full name first.");
@@ -101,7 +91,7 @@ public static class PoshApi
 
         // ---------------- training record
         var admin = api.MapGroup("/admin").AddEndpointFilter(async (ctx, next) =>
-            IsAdmin(ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>(), PhoneOf(ctx.HttpContext.User)!)
+            IsAdmin(ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>(), SignIn.PhoneOf(ctx.HttpContext.User)!)
                 ? await next(ctx) : Results.NotFound());
 
         admin.MapGet("/people", async (AuditStore store, Training training, CancellationToken ct) => await ReportAsync(store, training, ct));

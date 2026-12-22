@@ -62,4 +62,5 @@ jobs:
           app-name: 'posh-4772532d'
           slot-name: 'Production'
           package: .
+          clean: true # removes files that an earlier deployment left behind
           

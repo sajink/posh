@@ -59,7 +59,7 @@ dotnet run --project src/Posh.Web --launch-profile http -- --Posh:DemoPhone=9845
 
 | Setting                                | Value                                                            |
 |----------------------------------------|------------------------------------------------------------------|
-| `Posh__AuditFolder`                    | Where the audit files go. In production use a full path outside the app folder, on a disk that is backed up |
+| `Posh__AuditFolder`                    | Where the audit files go. On Azure App Service the default is `/home/_audit`, which deployments leave alone. Elsewhere in production use a full path outside the app folder. Back it up |
 | `Posh__Admins`                         | Mobile numbers, comma separated, that can open the training record and download it as CSV |
 | `Posh__CommitteeContact`               | Internal Committee contact shown on the start page and slides 9 and 10 |
 | `Posh__SessionHours`                   | How long a sign-in lasts at most (default 8). It also ends when the browser closes |

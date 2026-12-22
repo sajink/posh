@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Posh.Core\Posh.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Inda.Rp" Version="2.1.0" />
+  </ItemGroup>
+
+  <!-- The audit files hold names and mobile numbers: keep them out of builds and publish output. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);_audit\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>posh-training-4c1e7a52</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

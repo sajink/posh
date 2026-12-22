@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "posh-web", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "src/Posh.Web", "--launch-profile", "http"], "port": 5070 }
+  ]
+}

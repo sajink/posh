@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Posh.Core/Posh.Core.csproj" />
+    <Project Path="src/Posh.Web/Posh.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Posh.Tests/Posh.Tests.csproj" />
+  </Folder>
+</Solution>

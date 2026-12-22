@@ -30,6 +30,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseRouting();
 app.UseAuthentication();
+app.UseDemoSignIn();
 app.UseAuthorization();
 
 app.MapSignIn();

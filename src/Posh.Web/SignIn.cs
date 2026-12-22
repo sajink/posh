@@ -69,11 +69,7 @@ public static class SignIn
                 case OtpCheck.Expired: return Problem(400, "codeExpired");
                 case OtpCheck.TooManyTries: return Problem(400, "tooManyTries");
             }
-            // Recorded before the cookie is given, so nobody gets in without a trace.
-            var at = time.GetUtcNow();
-            await store.UpdateAsync(phone, p => p with { Logins = [.. p.Logins, at] });
-            await http.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, phone)],
-                CookieAuthenticationDefaults.AuthenticationScheme)));
+            await EnterAsync(http, phone, store, time);
             return Results.NoContent();
         });
 
@@ -82,6 +78,34 @@ public static class SignIn
             await http.SignOutAsync();
             return Results.NoContent();
         });
+    }
+
+    /// <summary>
+    /// For looking around on a developer machine: with Posh:DemoPhone set, opening the site signs that number in without a
+    /// code. The app refuses to start with it anywhere but in Development.
+    /// </summary>
+    public static void UseDemoSignIn(this WebApplication app)
+    {
+        var setting = app.Configuration["Posh:DemoPhone"];
+        if (string.IsNullOrWhiteSpace(setting)) return;
+        if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("Posh:DemoPhone skips sign-in, so it only works in Development.");
+        var phone = Phone.Normalize(setting) ?? throw new InvalidOperationException("Posh:DemoPhone must be a 10-digit Indian mobile number.");
+        app.Logger.LogWarning("Demo: everyone is signed in as {Phone} without a code", phone);
+        app.Use(async (http, next) =>
+        {
+            if (http.Request.Path == "/api/me" && HttpMethods.IsGet(http.Request.Method) && PhoneOf(http.User) is null)
+                await EnterAsync(http, phone, app.Services.GetRequiredService<AuditStore>(), app.Services.GetRequiredService<TimeProvider>());
+            await next();
+        });
+    }
+
+    /// <summary>Records the sign-in, then gives the cookie, so nobody gets in without a trace.</summary>
+    private static async Task EnterAsync(HttpContext http, string phone, AuditStore store, TimeProvider time)
+    {
+        var at = time.GetUtcNow();
+        await store.UpdateAsync(phone, p => p with { Logins = [.. p.Logins, at] });
+        http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, phone)], CookieAuthenticationDefaults.AuthenticationScheme));
+        await http.SignInAsync(http.User);
     }
 
     /// <summary>The page shows its own text for the code, in the person's language.</summary>

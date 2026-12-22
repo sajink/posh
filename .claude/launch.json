@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "posh-web", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "src/Posh.Web", "--launch-profile", "http"], "port": 5070 }
+    { "name": "posh-web", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "src/Posh.Web", "--launch-profile", "http"], "port": 5070 },
+    { "name": "posh-demo", "runtimeExecutable": "dotnet", "runtimeArgs": ["run", "--project", "src/Posh.Web", "--launch-profile", "http", "--", "--Posh:DemoPhone=9845012345", "--Posh:AuditFolder=_audit/demo"], "port": 5070 }
   ]
 }

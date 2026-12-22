@@ -46,6 +46,12 @@ dotnet run --project src/Posh.Web --launch-profile http
 Open http://localhost:5070. With no SMS provider set up, Development writes the code to the console instead of sending it.
 In Development, 98450 12345 can see the training record.
 
+To look around without signing in, use the demo switch. It only works in Development:
+
+```powershell
+dotnet run --project src/Posh.Web --launch-profile http -- --Posh:DemoPhone=9845012345 --Posh:AuditFolder=_audit/demo
+```
+
 ## Settings
 
 | Setting                                | Value                                                            |

@@ -22,7 +22,7 @@ public static class SignIn
     public static void AddMobileSignIn(this WebApplicationBuilder builder)
     {
         var config = builder.Configuration;
-        var sms = config.GetSection("Sms").Get<SmsOptions>() ?? new SmsOptions();
+        var sms = (config.GetSection("Sms").Get<SmsOptions>() ?? new SmsOptions()).Resolve();
         if (sms.Url.Length > 0)
         {
             sms.Validate();
@@ -32,7 +32,7 @@ public static class SignIn
                 sms, sp.GetRequiredService<ILogger<HttpSmsSender>>()));
         }
         else if (builder.Environment.IsDevelopment()) builder.Services.AddSingleton<ISmsSender, ConsoleSmsSender>();
-        else throw new InvalidOperationException("Set Sms:Url and the other Sms settings for your SMS provider. See README.md.");
+        else throw new InvalidOperationException("Set Sms:ApiKey, or Sms:Url for another SMS provider. See README.md.");
 
         builder.Services.AddSingleton(config.GetSection("Otp").Get<OtpLimits>() ?? new OtpLimits());
         builder.Services.AddSingleton<OtpService>();

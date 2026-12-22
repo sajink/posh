@@ -63,14 +63,28 @@ dotnet run --project src/Posh.Web --launch-profile http -- --Posh:DemoPhone=9845
 | `Posh__Admins`                         | Mobile numbers, comma separated, that can open the training record and download it as CSV |
 | `Posh__CommitteeContact`               | Internal Committee contact shown on the start page and slides 9 and 10 |
 | `Posh__SessionHours`                   | How long a sign-in lasts at most (default 8). It also ends when the browser closes |
-| `Sms__...`                             | Your SMS provider, below. Outside Development the app won't start without it |
+| `Sms__...`                             | Your SMS provider, below. Outside Development the app won't start without it. In Development without it, codes appear in the console |
 | `Otp__...`                             | Limits on codes, below                                           |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED`  | `true` behind Azure App Service, so limits see each visitor's address |
 
 ## SMS provider
 
-Codes go out through any provider with an HTTP API. In India the sender ID and the message text must first be registered
-under TRAI's DLT rules; your provider can guide you through that.
+**SMSIndiaHub** is built in. It needs three settings:
+
+| Setting        | Value                                                                                      |
+|----------------|--------------------------------------------------------------------------------------------|
+| `Sms__ApiKey`  | Your API key. Never put it in the repository                                                |
+| `Sms__Sender`  | Your 6-letter sender ID                                                                    |
+| `Sms__Message` | Your message exactly as registered under TRAI's DLT rules, with `{code}` for the code       |
+
+They can be app settings on the server, or go in `src/Posh.Web/appsettings.Local.json`, which git ignores but a publish
+from this folder includes:
+
+```json
+{ "Sms": { "ApiKey": "", "Sender": "ABCDEF", "Message": "{code} is your verification code ..." } }
+```
+
+**Any other provider** with an HTTP API works too. Set these instead:
 
 | Setting               | Value                                                                               |
 |-----------------------|-------------------------------------------------------------------------------------|

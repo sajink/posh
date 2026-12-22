@@ -3,6 +3,8 @@ using Posh.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+// This installation's own values, such as the SMS sender. Not in the repository. Environment variables and arguments still win.
+config.AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables().AddCommandLine(args);
 
 // The audit record. A relative Posh:AuditFolder is inside the app folder; in production point it at a disk that deploys leave alone.
 builder.Services.AddSingleton(new AuditStore(Path.Combine(builder.Environment.ContentRootPath,

@@ -15,12 +15,33 @@ public interface ISmsSender
 /// </summary>
 public sealed record SmsOptions
 {
+    /// <summary>With an API key and no Url, codes go through SMSIndiaHub, from Sender, with Message as registered on DLT.</summary>
+    public string ApiKey { get; init; } = "";
+    public string Sender { get; init; } = "";
+    public string Message { get; init; } = "";
+
     public string Url { get; init; } = "";
     public string Method { get; init; } = "POST";
     public string Body { get; init; } = "";
     public string ContentType { get; init; } = "application/json";
     public string SuccessText { get; init; } = "";
     public Dictionary<string, string> Headers { get; init; } = [];
+
+    /// <summary>The options with SMSIndiaHub's request filled in, unless another provider is set up in Url.</summary>
+    public SmsOptions Resolve()
+    {
+        if (Url.Length > 0 || ApiKey.Length == 0) return this;
+        if (Sender.Length == 0 || !Message.Contains("{code}"))
+            throw new InvalidOperationException("Sms:ApiKey needs Sms:Sender and Sms:Message too. The message must be your DLT template, with {code} for the code.");
+        var message = Uri.EscapeDataString(Message).Replace("%7Bcode%7D", "{code}");
+        return this with
+        {
+            Method = "GET",
+            Url = $"https://cloud.smsindiahub.in/vendorsms/pushsms.aspx?APIKey={Uri.EscapeDataString(ApiKey)}&msisdn=91{{phone}}&sid={Uri.EscapeDataString(Sender)}&msg={message}&fl=0&gwid=2",
+            Body = "",
+            SuccessText = "\"ErrorCode\":\"000\"", // it answers 200 for a refused message too
+        };
+    }
 
     public void Validate()
     {

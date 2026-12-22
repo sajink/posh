@@ -130,6 +130,36 @@ public class SmsTests
         Assert.DoesNotContain("048213", log.Text);
     }
 
+    [Theory]
+    [InlineData("{\"ErrorCode\":\"000\",\"ErrorMessage\":\"Success\"}", true)]
+    [InlineData("{\"ErrorCode\":\"006\",\"ErrorMessage\":\"Invalid template text\"}", false)]
+    public async Task An_api_key_alone_sends_through_SMSIndiaHub(string reply, bool sent)
+    {
+        var options = new SmsOptions { ApiKey = "k+1", Sender = "ABCDEF", Message = "{code} is your code. Welcome & thanks" }.Resolve();
+        options.Validate();
+        Uri? seen = null;
+        var http = new HttpClient(new Handler(r => { seen = r.RequestUri; Assert.Equal(HttpMethod.Get, r.Method); return reply; }));
+        var log = new TestLog();
+        Assert.Equal(sent, await new HttpSmsSender(http, options, log).SendAsync("9845012345", "048213"));
+        Assert.Equal("https://cloud.smsindiahub.in/vendorsms/pushsms.aspx?APIKey=k%2B1&msisdn=919845012345&sid=ABCDEF&msg=048213%20is%20your%20code.%20Welcome%20%26%20thanks&fl=0&gwid=2", seen!.AbsoluteUri);
+        Assert.DoesNotContain("k%2B1", log.Text);
+    }
+
+    [Fact]
+    public void An_api_key_without_a_sender_or_message_is_refused_and_another_provider_is_left_alone()
+    {
+        Assert.Throws<InvalidOperationException>(() => new SmsOptions { ApiKey = "k" }.Resolve());
+        Assert.Throws<InvalidOperationException>(() => new SmsOptions { ApiKey = "k", Sender = "ABCDEF", Message = "no code" }.Resolve());
+        Assert.Same(Options, Options.Resolve());
+        Assert.Equal("", new SmsOptions { Sender = "ABCDEF", Message = "{code}" }.Resolve().Url);
+    }
+
+    private sealed class Handler(Func<HttpRequestMessage, string> reply) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(reply(r)) });
+    }
+
     [Fact]
     public void Settings_that_could_not_work_are_refused()
     {

@@ -28,6 +28,9 @@ There is no database. Who signed in, slides finished and quiz results are kept a
 | `wwwroot/i18n.js`            | Buttons and other interface text                                          |
 | `wwwroot/art.js`             | The picture for each slide, in slide order                                |
 
+- Start a point with `✓ ` for a do or `✗ ` for a don't.
+- Slide 9 says that everyone must report harassment they come to know of. That is a workplace rule, not part of the Act, so
+  it needs to be in your own policy too.
 - Each slide has one caption more than it has points: the first introduces the slide, the rest go with one point each.
 - Keep slides, questions and options in the same order in every language: they share one answer key.
 - The files are read when the app starts, so restart it after an edit. It refuses to start if the languages don't line up.
@@ -58,7 +61,7 @@ dotnet run --project src/Posh.Web --launch-profile http -- --Posh:DemoPhone=9845
 |----------------------------------------|------------------------------------------------------------------|
 | `Posh__AuditFolder`                    | Where the audit files go. In production use a full path outside the app folder, on a disk that is backed up |
 | `Posh__Admins`                         | Mobile numbers, comma separated, that can open the training record and download it as CSV |
-| `Posh__CommitteeContact`               | Internal Committee contact shown on the start page and slides 8 and 9 |
+| `Posh__CommitteeContact`               | Internal Committee contact shown on the start page and slides 9 and 10 |
 | `Posh__SessionHours`                   | How long a sign-in lasts at most (default 8). It also ends when the browser closes |
 | `Sms__...`                             | Your SMS provider, below. Outside Development the app won't start without it |
 | `Otp__...`                             | Limits on codes, below                                           |

@@ -19,32 +19,32 @@ const Art = (() => {
   const scenes = [
     // everyone safe: a group under one bubble
     () => bubble(110, 24, 180, 78, W, tick(78, 42, G, 1.500)) + person(80, 270, { shirt: S, skin: 1 }) + person(160, 270, { hair: 'long' }) + person(240, 270, { shirt: G, skin: 2, hair: 'bun' }) + person(320, 270, { shirt: R, skin: 1 }),
-    // the law: court building and the Act
-    () => `<path fill="${W}" d="m130 40 104 56H26Z"/><rect x="34" y="104" width="192" height="14" fill="${S}"/>${[46, 92, 138, 184].map(x => `<rect x="${x}" y="126" width="28" height="122" fill="${W}"/>`).join('')}<rect x="26" y="254" width="208" height="16" fill="${S}"/><circle cx="130" cy="76" r="10" fill="${Y}"/>
-      <rect x="256" y="112" width="116" height="158" rx="8" fill="${Y}"/><rect x="256" y="112" width="16" height="158" rx="6" fill="#D6941A"/>${line(288, 142, 66)}${line(288, 160, 48)}<circle cx="318" cy="220" r="20" fill="${D}"/>${tick(307, 220, Y)}`,
     // five kinds: hand, request, words, picture, anything else
     () => [['M-10 14V-6a4 4 0 0 1 8 0v-8a4 4 0 0 1 8 0v8a4 4 0 0 1 8 0v14c0 10-6 16-14 16-6 0-10-4-14-10l-8-10c-2-4 4-8 7-4Z', 84, 84, R], ['M0 18C-30-2-14-24 0-10 14-24 30-2 0 18Z', 200, 84, Y], ['M-18-14h36v22H-4l-10 10V8h-4Z', 316, 84, S], ['M-20-16h40v32h-40ZM-16 12l10-14 8 9 6-6 8 11Z', 142, 206, G], ['M-20-4h8v8h-8ZM-4-4h8v8h-8ZM12-4h8v8h-8Z', 258, 206, W]]
       .map(([d, x, y, c]) => `<circle cx="${x}" cy="${y}" r="50" fill="${c}"/><path transform="translate(${x} ${y}) scale(1.300)" fill="${D}" fill-rule="evenodd" d="${d}"/>`).join(''),
-    // pressure: a senior figure looming over a junior one
-    () => bubble(196, 20, 130, 66, R, `<path d="M28 44 52 22l16 14 32-24m0 0H82m18 0v18" transform="translate(0 6)" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`, false) + person(280, 270, { shirt: D, s: 1.550, skin: 2 }) + person(110, 270, { hair: 'long', s: .95 }),
+    // messages: three sent, none answered
+    () => `<rect x="120" y="16" width="160" height="254" rx="22" fill="${W}"/><rect x="132" y="38" width="136" height="210" rx="8" fill="${M}"/>` + [54, 102, 150].map((y, i) => `<rect x="${170 - i * 6}" y="${y}" width="${88 + i * 6}" height="36" rx="12" fill="${[S, Y, R][i]}"/>${line(184 - i * 6, y + 15, 56 + i * 4)}`).join('') + `<rect x="142" y="204" width="116" height="30" rx="15" fill="${D}"/>` + [164, 200, 236].map(x => `<circle cx="${x}" cy="219" r="4" fill="${S}"/>`).join(''),
+    // words: praise for the work on one side, a remark on the other
+    () => person(110, 270, { hair: 'bun', skin: 1, shirt: G }) + person(290, 270, { shirt: S, skin: 2 }) + bubble(40, 40, 130, 76, W, tick(54, 38, G, 1.300)) + bubble(230, 40, 130, 76, R, cross(57, 30), false),
+    // personal space: a comfortable distance between two people
+    () => person(84, 270, { shirt: Y, skin: 1 }) + person(316, 270, { hair: 'long', shirt: G }) + `<path d="M240 258V182a76 86 0 0 1 152 0v76" fill="none" stroke="${S}" stroke-width="5" stroke-dasharray="3 13" stroke-linecap="round"/><path d="M146 236h76m-62-14-14 14 14 14m48-28 14 14-14 14" fill="none" stroke="${W}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,
     // unwelcome: no means no
     () => person(100, 270, { shirt: S, skin: 2 }) + person(300, 270, { hair: 'long', skin: 1 }) + bubble(40, 40, 120, 74, S, line(24, 26, 72) + line(24, 43, 46)) + bubble(232, 40, 120, 74, R, cross(52, 29), false) + `<path d="M200 130v140" stroke="${W}" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round"/>`,
+    // pressure: a senior figure looming over a junior one
+    () => bubble(196, 20, 130, 66, R, `<path d="M28 44 52 22l16 14 32-24m0 0H82m18 0v18" transform="translate(0 6)" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`, false) + person(280, 270, { shirt: D, s: 1.550, skin: 2 }) + person(110, 270, { hair: 'long', s: .95 }),
     // everywhere: office, vehicle, phone
     () => `<rect x="30" y="60" width="120" height="210" fill="${S}"/>${[84, 124, 164, 204].map(y => [48, 82, 116].map(x => `<rect x="${x}" y="${y}" width="18" height="22" fill="${x + y === 206 || y === 164 && x === 116 ? Y : D}"/>`).join('')).join('')}
       <path fill="${Y}" d="M176 194a14 14 0 0 1 14-14h74l28 34v40H176Z"/><path fill="${D}" d="M190 192h30v22h-30ZM230 192h30l17 22h-47Z"/><circle cx="204" cy="256" r="15" fill="${W}"/><circle cx="264" cy="256" r="15" fill="${W}"/>
       <rect x="312" y="118" width="66" height="122" rx="12" fill="${W}"/><rect x="319" y="130" width="52" height="96" rx="4" fill="${M}"/>` + bubble(300, 40, 74, 48, G, line(15, 20, 44), false),
-    // who is protected: many kinds of worker under one shelter
-    () => `<path fill="${Y}" d="M200 26c96 0 164 50 176 110H24C36 76 104 26 200 26Z"/><path d="M200 26v-10" stroke="${Y}" stroke-width="8" stroke-linecap="round"/><path fill="#D6941A" d="M200 26c30 0 52 50 56 110H144c4-60 26-110 56-110Z"/>` + person(76, 270, { hair: 'long', shirt: S, s: .85 }) + person(160, 270, { hair: 'bun', shirt: W, skin: 1, s: .85 }) + person(244, 270, { hair: 'long', shirt: G, skin: 2, s: .85 }) + person(328, 270, { hair: 'bun', shirt: R, s: .85 }),
+    // bystander: one steps in and speaks up beside the person affected
+    () => person(70, 270, { shirt: M, skin: 2 }) + person(214, 270, { shirt: Y, skin: 1, s: 1.150 }) + person(324, 270, { hair: 'long', shirt: G }) + bubble(150, 24, 150, 76, W, `<path d="M75 16v26" stroke="${R}" stroke-width="9" stroke-linecap="round"/><circle cx="75" cy="58" r="5.500" fill="${R}"/>`),
     // act: note it, report it, stand together
     () => `<rect x="236" y="36" width="126" height="150" rx="10" fill="${W}"/>${[66, 100, 134].map((y, i) => `<circle cx="262" cy="${y}" r="11" fill="${[Y, S, G][i]}"/>${line(284, y - 4, 58)}`).join('')}` + bubble(44, 48, 130, 70, Y, line(24, 24, 82) + line(24, 41, 54)) + person(96, 270, { hair: 'long', shirt: R }) + person(176, 270, { shirt: S, skin: 1 }),
-    // the committee at its table, one member from outside
-    () => person(84, 214, { shirt: S, skin: 1, hair: 'long', s: .85 }) + person(160, 214, { shirt: Y, hair: 'bun', s: 1.050 }) + person(236, 214, { shirt: G, skin: 2, s: .85 }) + person(330, 214, { shirt: R, hair: 'long', skin: 1, s: .85 }) + `<rect x="30" y="212" width="250" height="20" rx="6" fill="${W}"/><rect x="292" y="212" width="78" height="20" rx="6" fill="${Y}"/><path fill="${S}" d="M50 232h16v38H50ZM244 232h16v38h-16ZM322 232h16v38h-16Z"/>`,
-    // the path of a complaint, with its limits in days and months
-    () => `<path d="M64 74h210a50 50 0 0 1 0 96H126a50 50 0 0 0 0 96h196" transform="translate(0 -16)" fill="none" stroke="${M}" stroke-width="16" stroke-linecap="round"/>${[[64, 58, '3', Y, 32], [272, 58, '90', S, 36], [126, 154, '10', G, 32], [310, 250, '60', W, 34]].map(([x, y, n, c, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="30" font-weight="700" fill="${D}">${n}</text>`).join('')}`,
+    // the law: court building and the Act
+    () => `<path fill="${W}" d="m130 40 104 56H26Z"/><rect x="34" y="104" width="192" height="14" fill="${S}"/>${[46, 92, 138, 184].map(x => `<rect x="${x}" y="126" width="28" height="122" fill="${W}"/>`).join('')}<rect x="26" y="254" width="208" height="16" fill="${S}"/><circle cx="130" cy="76" r="10" fill="${Y}"/>
+      <rect x="256" y="112" width="116" height="158" rx="8" fill="${Y}"/><rect x="256" y="112" width="16" height="158" rx="6" fill="#D6941A"/>${line(288, 142, 66)}${line(288, 160, 48)}<circle cx="318" cy="220" r="20" fill="${D}"/>${tick(307, 220, Y)}`,
     // confidential: a locked file
     () => `<path fill="${Y}" d="M60 70h100l22 26h158a12 12 0 0 1 12 12v150a12 12 0 0 1-12 12H60a12 12 0 0 1-12-12V82a12 12 0 0 1 12-12Z"/><rect x="48" y="122" width="304" height="148" rx="12" fill="#FFD27A"/><path d="M172 182v-20a28 28 0 0 1 56 0v20" fill="none" stroke="${D}" stroke-width="12"/><rect x="154" y="178" width="92" height="70" rx="12" fill="${D}"/><circle cx="200" cy="206" r="9" fill="${Y}"/><path d="M200 208v18" stroke="${Y}" stroke-width="7" stroke-linecap="round"/>`,
-    // consequences on one side, your part on the other
-    () => `<path d="M200 60v196M76 88h248" stroke="${W}" stroke-width="9" stroke-linecap="round"/><circle cx="200" cy="54" r="14" fill="${Y}"/><path d="m76 90-38 84h76ZM324 90l-38 84h76Z" fill="none" stroke="${S}" stroke-width="4"/><path fill="${R}" d="M30 174h92a46 40 0 0 1-92 0Z"/><path fill="${G}" d="M278 174h92a46 40 0 0 1-92 0Z"/>${cross(68, 184)}${tick(312, 194)}<rect x="140" y="254" width="120" height="16" rx="8" fill="${W}"/>`,
   ];
-  return i => `<svg viewBox="0 0 400 290" aria-hidden="true" focusable="false">${i === 1 || i === 2 || i === 9 || i === 10 ? '' : ground}${scenes[i]?.() ?? ''}</svg>`;
+  return i => `<svg viewBox="0 0 400 290" aria-hidden="true" focusable="false">${[1, 2, 10, 11].includes(i) ? '' : ground}${scenes[i]?.() ?? ''}</svg>`;
 })();

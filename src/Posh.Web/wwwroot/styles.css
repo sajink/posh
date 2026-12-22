@@ -82,6 +82,11 @@ td.name { white-space: normal; min-width: 150px; font-weight: 600; }
 .points { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 10px; font-size: 21px; line-height: 1.350; }
 .points li { padding-left: 18px; border-left: 5px solid transparent; opacity: .6; transition: opacity .250s, border-color .250s; }
 .points li.seen { opacity: 1; border-color: #5566AE; }
+/* do and don't: a green tick or a red cross in place of the bar */
+.points li.do, .points li.dont { position: relative; padding-left: 40px; border-left: 0; }
+.mark { position: absolute; left: 0; top: .050em; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 "Segoe UI Symbol", sans-serif; color: #141C48; }
+.do .mark { background: #6CC7A1; }
+.dont .mark { background: #FF8F7E; }
 .points li.now { border-color: var(--marigold); font-weight: 600; }
 .slide .contact { margin-top: 20px; font-size: 18px; }
 .caption { background: var(--indigo-deep); min-height: 154px; padding: 22px 44px; display: grid; place-items: center; text-align: center; }
@@ -124,6 +129,8 @@ td.name { white-space: normal; min-width: 150px; font-weight: 600; }
   .bar { padding: 8px 14px; }
   .bar-actions { gap: 6px; }
   .brand { font-size: 17px; line-height: 1.200; }
+  /* Admins have one more link up here: keep the logo, leave the name to screen readers. */
+  .bar:has(#records:not([hidden])) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .btn-text { font-size: 15px; }
   .lang select { font-size: 15px; padding: 6px 4px; }
   .gate { grid-template-columns: 1fr; gap: 26px; }
@@ -134,6 +141,8 @@ td.name { white-space: normal; min-width: 150px; font-weight: 600; }
   .slide { grid-template-columns: 1fr; gap: 14px; padding: 20px 18px; min-height: 0; }
   .slide svg { max-height: 150px; }
   .slide .art { order: -1; }
+  .controls { flex-wrap: wrap; }
+  .controls > span { order: 1; width: 100%; justify-content: center; }
   .points { font-size: 18px; margin-top: 14px; gap: 8px; }
   .caption { padding: 16px 18px; min-height: 190px; }
   .btn { padding: 12px 16px; }

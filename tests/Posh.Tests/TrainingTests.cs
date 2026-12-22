@@ -54,6 +54,15 @@ public class ContentTests
         Assert.All(Quiz.ReviewSlide, s => Assert.InRange(s, 0, c.Slides.Count - 1));
     }
 
+    /// <summary>A do that turned into a don't in translation would teach the opposite.</summary>
+    [Theory, MemberData(nameof(Languages))]
+    public void Dos_and_donts_match_the_English(string lang)
+    {
+        static IEnumerable<char> Marks(Course c) => c.Slides.SelectMany(s => s.Points).Select(p => p[0] is '✓' or '✗' ? p[0] : ' ');
+        Assert.Contains('✗', Marks(Training.Get("en")!));
+        Assert.Equal(Marks(Training.Get("en")!), Marks(Training.Get(lang)!));
+    }
+
     /// <summary>A subtitle that lost or changed a number (3 months, 90 days, Rs 50,000) would teach the wrong law.</summary>
     [Theory, MemberData(nameof(Languages))]
     public void Numbers_match_the_English(string lang)

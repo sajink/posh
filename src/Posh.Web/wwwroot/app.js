@@ -104,7 +104,7 @@
       const last = at.slide === slides.length - 1;
       main.innerHTML = `<section aria-label="${t('slideOf', { n: at.slide + 1, total: slides.length })}">
         <div class="stage"><div class="slide">
-          <div><h1>${esc(s.title)}</h1><ul class="points">${s.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${at.slide === 7 || at.slide === 8 ? contact() : ''}</div>
+          <div><h1>${esc(s.title)}</h1><ul class="points">${s.points.map(point).join('')}</ul>${at.slide === 8 || at.slide === 9 ? contact() : ''}</div>
           <div class="art">${Art(at.slide)}</div>
         </div><div class="caption" role="region" aria-label="${t('subtitles')}"><p id="caption" aria-live="polite"></p></div></div>
         <div class="strip">${slides.map((x, i) => `<button type="button" data-slide="${i}" class="${i < me.slidesDone ? 'done' : ''}" ${i === at.slide ? 'aria-current="step"' : ''}
@@ -195,6 +195,12 @@
   });
 
   // ---------------------------------------------------------------- the player
+  /** A point that starts with ✓ or ✗ is a do or a don't. */
+  const point = p => {
+    const mark = { '✓': 'do', '✗': 'dont' }[p[0]];
+    return mark ? `<li class="${mark}"><b class="mark"><span aria-hidden="true">${p[0]}</span><span class="sr-only">${t(mark)}: </span></b>${esc(p.slice(2))}</li>` : `<li>${esc(p)}</li>`;
+  };
+
   function paintLine() {
     const lines = slides[at.slide].captions;
     $('#caption').textContent = lines[at.line];
@@ -203,7 +209,7 @@
       li.classList.toggle('now', i === at.line - 1);
     });
     $('#back').disabled = at.slide === 0 && at.line === 0;
-    $('#play').textContent = t(at.playing ? 'pause' : 'play');
+    $('#play').textContent = t(at.playing ? 'autoOn' : 'autoOff');
     $('#next').textContent = t(at.line === lines.length - 1 && $('#next').dataset.last === 'true' ? 'toQuiz' : 'next');
     clearTimeout(timer);
     // Reading time grows with the length of the line.

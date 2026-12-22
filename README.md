@@ -97,3 +97,7 @@ Send yourself a code after setting this up. A refusal is logged with the provide
 
 Codes and counts are kept in memory, so a restart clears them. The page text mentions 5 minutes and 30 seconds: change
 `i18n.js` too if you change those.
+
+## Licence
+
+[MIT](LICENSE)

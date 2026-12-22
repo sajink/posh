@@ -55,7 +55,17 @@
 
   const langPicker = () => `<fieldset class="pick"><legend>${t('pickLang')}</legend><div>${Object.entries(LANGS).map(([id, name]) =>
     `<label><input type="radio" name="lang" value="${id}" ${id === lang ? 'checked' : ''}><span lang="${id}">${name}</span></label>`).join('')}</div></fieldset>`;
-  const contact = () => me?.committeeContact ? `<p class="contact"><b>${t('contact')}</b>${esc(me.committeeContact)}</p>` : '';
+  /** Posh:CommitteeContact is "email;name,phone;name,phone": one line each, with emails and phone numbers as links. */
+  const contactPart = p => {
+    const digits = p.replace(/[\s()-]/g, '');
+    if (/^[^\s@]+@[^\s@]+$/.test(p)) return `<a href="mailto:${esc(p)}">${esc(p)}</a>`;
+    if (/^\+?\d{3,15}$/.test(digits)) return `<a href="tel:${/^[6-9]\d{9}$/.test(digits) ? '+91' : ''}${digits}">${esc(p)}</a>`;
+    return `<span>${esc(p)}</span>`;
+  };
+  const contact = () => {
+    const lines = (me?.committeeContact ?? '').split(';').map(r => r.split(',').map(p => p.trim()).filter(Boolean)).filter(r => r.length);
+    return lines.length ? `<div class="contact"><b>${t('contact')}</b><ul>${lines.map(r => `<li>${r.map(contactPart).join(' ')}</li>`).join('')}</ul></div>` : '';
+  };
   const resultTag = p => `<span class="tag ${p ? 'good' : 'bad'}">${t(p ? 'passed' : 'notPassed')}</span>`;
   const trained = () => me.slidesDone >= me.slideCount;
 
